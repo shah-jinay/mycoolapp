@@ -11,71 +11,39 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+  @ExceptionHandler(JobNotFoundException.class)
+  public ProblemDetail handleJobNotFound(JobNotFoundException exception) {
 
-    @ExceptionHandler(JobNotFoundException.class)
-    public ProblemDetail handleJobNotFound(
-            JobNotFoundException exception
-    ) {
+    ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
 
-        ProblemDetail problem =
-                ProblemDetail.forStatus(
-                        HttpStatus.NOT_FOUND
-                );
+    problem.setTitle("Job Not Found");
 
-        problem.setTitle(
-                "Job Not Found"
-        );
+    problem.setDetail(exception.getMessage());
 
-        problem.setDetail(
-                exception.getMessage()
-        );
+    return problem;
+  }
 
-        return problem;
-    }
+  @ExceptionHandler(CompanyNotFoundException.class)
+  public ProblemDetail handleCompanyNotFound(CompanyNotFoundException exception) {
 
+    ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.NOT_FOUND);
 
-    @ExceptionHandler(CompanyNotFoundException.class)
-    public ProblemDetail handleCompanyNotFound(
-            CompanyNotFoundException exception
-    ) {
+    problem.setTitle("Company Not Found");
 
-        ProblemDetail problem =
-                ProblemDetail.forStatus(
-                        HttpStatus.NOT_FOUND
-                );
+    problem.setDetail(exception.getMessage());
 
-        problem.setTitle(
-                "Company Not Found"
-        );
+    return problem;
+  }
 
-        problem.setDetail(
-                exception.getMessage()
-        );
+  @ExceptionHandler(MethodArgumentNotValidException.class)
+  public ProblemDetail handleValidation(MethodArgumentNotValidException exception) {
 
-        return problem;
-    }
+    ProblemDetail problem = ProblemDetail.forStatus(HttpStatus.BAD_REQUEST);
 
+    problem.setTitle("Validation Failed");
 
-    @ExceptionHandler(
-            MethodArgumentNotValidException.class
-    )
-    public ProblemDetail handleValidation(
-            MethodArgumentNotValidException exception
-    ) {
+    problem.setDetail("One or more fields are invalid");
 
-        ProblemDetail problem =
-                ProblemDetail.forStatus(
-                        HttpStatus.BAD_REQUEST
-                );
-
-        problem.setTitle(
-                "Validation Failed"
-        );
-
-        problem.setDetail(
-                "One or more fields are invalid"
-        );
-
-        return problem;
-    }
+    return problem;
+  }
 }

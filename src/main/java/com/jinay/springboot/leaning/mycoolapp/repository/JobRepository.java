@@ -6,20 +6,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 
-public interface JobRepository
-        extends JpaRepository<JobApplication, Long> {
+public interface JobRepository extends JpaRepository<JobApplication, Long> {
 
+  @Override
+  @EntityGraph(attributePaths = "company")
+  Page<JobApplication> findAll(Pageable pageable);
 
-    @Override
-    @EntityGraph(attributePaths = "company")
-    Page<JobApplication> findAll(
-            Pageable pageable
-    );
-
-
-    @EntityGraph(attributePaths = "company")
-    Page<JobApplication> findByStatus(
-            JobApplication.JobStatus status,
-            Pageable pageable
-    );
+  @EntityGraph(attributePaths = "company")
+  Page<JobApplication> findByStatus(JobApplication.JobStatus status, Pageable pageable);
 }

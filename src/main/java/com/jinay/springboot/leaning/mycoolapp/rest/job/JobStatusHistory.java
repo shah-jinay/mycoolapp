@@ -9,74 +9,57 @@ import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
-
 import java.time.Instant;
 
 @Entity
 public class JobStatusHistory {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "job_id", nullable = false)
+  private JobApplication job;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(
-            name = "job_id",
-            nullable = false
-    )
-    private JobApplication job;
+  @Enumerated(EnumType.STRING)
+  private JobApplication.JobStatus oldStatus;
 
+  @Enumerated(EnumType.STRING)
+  private JobApplication.JobStatus newStatus;
 
-    @Enumerated(EnumType.STRING)
-    private JobApplication.JobStatus oldStatus;
+  private Instant changedAt;
 
+  public JobStatusHistory() {}
 
-    @Enumerated(EnumType.STRING)
-    private JobApplication.JobStatus newStatus;
+  public JobStatusHistory(
+      JobApplication job,
+      JobApplication.JobStatus oldStatus,
+      JobApplication.JobStatus newStatus,
+      Instant changedAt) {
+    this.job = job;
+    this.oldStatus = oldStatus;
+    this.newStatus = newStatus;
+    this.changedAt = changedAt;
+  }
 
+  public Long getId() {
+    return id;
+  }
 
-    private Instant changedAt;
+  public JobApplication getJob() {
+    return job;
+  }
 
+  public JobApplication.JobStatus getOldStatus() {
+    return oldStatus;
+  }
 
-    public JobStatusHistory() {
-    }
+  public JobApplication.JobStatus getNewStatus() {
+    return newStatus;
+  }
 
-
-    public JobStatusHistory(
-            JobApplication job,
-            JobApplication.JobStatus oldStatus,
-            JobApplication.JobStatus newStatus,
-            Instant changedAt
-    ) {
-        this.job = job;
-        this.oldStatus = oldStatus;
-        this.newStatus = newStatus;
-        this.changedAt = changedAt;
-    }
-
-
-    public Long getId() {
-        return id;
-    }
-
-
-    public JobApplication getJob() {
-        return job;
-    }
-
-
-    public JobApplication.JobStatus getOldStatus() {
-        return oldStatus;
-    }
-
-
-    public JobApplication.JobStatus getNewStatus() {
-        return newStatus;
-    }
-
-
-    public Instant getChangedAt() {
-        return changedAt;
-    }
+  public Instant getChangedAt() {
+    return changedAt;
+  }
 }

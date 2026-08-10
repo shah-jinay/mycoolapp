@@ -1,11 +1,19 @@
 package com.jinay.springboot.leaning.mycoolapp;
 
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
 import com.jinay.springboot.leaning.mycoolapp.repository.CompanyRepository;
 import com.jinay.springboot.leaning.mycoolapp.repository.JobRepository;
 import com.jinay.springboot.leaning.mycoolapp.repository.JobStatusHistoryRepository;
 import com.jinay.springboot.leaning.mycoolapp.rest.company.Company;
 import com.jinay.springboot.leaning.mycoolapp.rest.job.JobApplication;
 import com.jinay.springboot.leaning.mycoolapp.rest.job.JobStatusHistory;
+import java.util.List;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -15,273 +23,106 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 
-import java.util.List;
-
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
-
-
 @SpringBootTest
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 class JobApplicationIntegrationTest {
 
+  @Autowired private MockMvc mockMvc;
 
-    @Autowired
-    private MockMvc mockMvc;
+  @Autowired private CompanyRepository companyRepository;
 
+  @Autowired private JobRepository jobRepository;
 
-    @Autowired
-    private CompanyRepository companyRepository;
+  @Autowired private JobStatusHistoryRepository jobStatusHistoryRepository;
 
+  @BeforeEach
+  void cleanDatabase() {
 
-    @Autowired
-    private JobRepository jobRepository;
+    jobStatusHistoryRepository.deleteAll();
 
+    jobRepository.deleteAll();
 
-    @Autowired
-    private JobStatusHistoryRepository
-            jobStatusHistoryRepository;
+    companyRepository.deleteAll();
+  }
 
+  @Test
+  void shouldCreateAndReadJobThroughFullApplication() throws Exception {
 
-    @BeforeEach
-    void cleanDatabase() {
+    Company google = companyRepository.save(new Company("Google"));
 
-        jobStatusHistoryRepository.deleteAll();
+    String requestBody =
+        """
+        {
+          "companyId": %d,
+          "position": "Software Engineer",
+          "status": "APPLIED"
+        }
+        """
+            .formatted(google.getId());
 
-        jobRepository.deleteAll();
+    mockMvc
+        .perform(post("/jobs").contentType(MediaType.APPLICATION_JSON).content(requestBody))
+        .andExpect(status().isCreated())
+        .andExpect(jsonPath("$.companyId").value(google.getId()))
+        .andExpect(jsonPath("$.companyName").value("Google"))
+        .andExpect(jsonPath("$.position").value("Software Engineer"))
+        .andExpect(jsonPath("$.status").value("APPLIED"));
 
-        companyRepository.deleteAll();
-    }
+    List<JobApplication> savedJobs = jobRepository.findAll();
 
+    assertThat(savedJobs).hasSize(1);
 
-    @Test
-    void shouldCreateAndReadJobThroughFullApplication()
-            throws Exception {
+    JobApplication savedJob = savedJobs.get(0);
 
-        Company google =
-                companyRepository.save(
-                        new Company("Google")
-                );
+    assertThat(savedJob.getPosition()).isEqualTo("Software Engineer");
 
+    assertThat(savedJob.getStatus()).isEqualTo(JobApplication.JobStatus.APPLIED);
 
-        String requestBody =
-                """
-                {
-                  "companyId": %d,
-                  "position": "Software Engineer",
-                  "status": "APPLIED"
-                }
-                """.formatted(
-                        google.getId()
-                );
+    mockMvc
+        .perform(get("/jobs/{id}", savedJob.getId()))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.id").value(savedJob.getId()))
+        .andExpect(jsonPath("$.companyName").value("Google"))
+        .andExpect(jsonPath("$.position").value("Software Engineer"))
+        .andExpect(jsonPath("$.status").value("APPLIED"));
+  }
 
+  @Test
+  void shouldUpdateStatusAndCreateHistory() throws Exception {
 
-        mockMvc.perform(
-                        post("/jobs")
+    Company google = companyRepository.save(new Company("Google"));
 
-                                .contentType(
-                                        MediaType.APPLICATION_JSON
-                                )
+    JobApplication job =
+        jobRepository.save(
+            new JobApplication(google, "Software Engineer", JobApplication.JobStatus.APPLIED));
 
-                                .content(
-                                        requestBody
-                                )
-                )
+    mockMvc
+        .perform(
+            patch("/jobs/{id}/status", job.getId())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(
+                    """
+                    {
+                      "status": "INTERVIEW"
+                    }
+                    """))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$.status").value("INTERVIEW"));
 
-                .andExpect(
-                        status().isCreated()
-                )
+    JobApplication updatedJob = jobRepository.findById(job.getId()).orElseThrow();
 
-                .andExpect(
-                        jsonPath("$.companyId")
-                                .value(
-                                        google.getId()
-                                )
-                )
+    assertThat(updatedJob.getStatus()).isEqualTo(JobApplication.JobStatus.INTERVIEW);
 
-                .andExpect(
-                        jsonPath("$.companyName")
-                                .value("Google")
-                )
+    List<JobStatusHistory> history =
+        jobStatusHistoryRepository.findByJob_IdOrderByChangedAtDesc(job.getId());
 
-                .andExpect(
-                        jsonPath("$.position")
-                                .value(
-                                        "Software Engineer"
-                                )
-                )
+    assertThat(history).hasSize(1);
 
-                .andExpect(
-                        jsonPath("$.status")
-                                .value("APPLIED")
-                );
+    JobStatusHistory change = history.get(0);
 
+    assertThat(change.getOldStatus()).isEqualTo(JobApplication.JobStatus.APPLIED);
 
-        List<JobApplication> savedJobs =
-                jobRepository.findAll();
-
-
-        assertThat(savedJobs)
-                .hasSize(1);
-
-
-        JobApplication savedJob =
-                savedJobs.get(0);
-
-
-        assertThat(
-                savedJob.getPosition()
-        )
-                .isEqualTo(
-                        "Software Engineer"
-                );
-
-
-        assertThat(
-                savedJob.getStatus()
-        )
-                .isEqualTo(
-                        JobApplication.JobStatus.APPLIED
-                );
-
-
-        mockMvc.perform(
-                        get(
-                                "/jobs/{id}",
-                                savedJob.getId()
-                        )
-                )
-
-                .andExpect(
-                        status().isOk()
-                )
-
-                .andExpect(
-                        jsonPath("$.id")
-                                .value(
-                                        savedJob.getId()
-                                )
-                )
-
-                .andExpect(
-                        jsonPath("$.companyName")
-                                .value("Google")
-                )
-
-                .andExpect(
-                        jsonPath("$.position")
-                                .value(
-                                        "Software Engineer"
-                                )
-                )
-
-                .andExpect(
-                        jsonPath("$.status")
-                                .value("APPLIED")
-                );
-    }
-
-
-    @Test
-    void shouldUpdateStatusAndCreateHistory()
-            throws Exception {
-
-        Company google =
-                companyRepository.save(
-                        new Company("Google")
-                );
-
-
-        JobApplication job =
-                jobRepository.save(
-                        new JobApplication(
-                                google,
-                                "Software Engineer",
-                                JobApplication.JobStatus.APPLIED
-                        )
-                );
-
-
-        mockMvc.perform(
-                        patch(
-                                "/jobs/{id}/status",
-                                job.getId()
-                        )
-
-                                .contentType(
-                                        MediaType.APPLICATION_JSON
-                                )
-
-                                .content(
-                                        """
-                                        {
-                                          "status": "INTERVIEW"
-                                        }
-                                        """
-                                )
-                )
-
-                .andExpect(
-                        status().isOk()
-                )
-
-                .andExpect(
-                        jsonPath("$.status")
-                                .value(
-                                        "INTERVIEW"
-                                )
-                );
-
-
-        JobApplication updatedJob =
-                jobRepository
-                        .findById(
-                                job.getId()
-                        )
-                        .orElseThrow();
-
-
-        assertThat(
-                updatedJob.getStatus()
-        )
-                .isEqualTo(
-                        JobApplication.JobStatus.INTERVIEW
-                );
-
-
-        List<JobStatusHistory> history =
-                jobStatusHistoryRepository
-                        .findByJob_IdOrderByChangedAtDesc(
-                                job.getId()
-                        );
-
-
-        assertThat(history)
-                .hasSize(1);
-
-
-        JobStatusHistory change =
-                history.get(0);
-
-
-        assertThat(
-                change.getOldStatus()
-        )
-                .isEqualTo(
-                        JobApplication.JobStatus.APPLIED
-                );
-
-
-        assertThat(
-                change.getNewStatus()
-        )
-                .isEqualTo(
-                        JobApplication.JobStatus.INTERVIEW
-                );
-    }
+    assertThat(change.getNewStatus()).isEqualTo(JobApplication.JobStatus.INTERVIEW);
+  }
 }

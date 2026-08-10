@@ -6,48 +6,40 @@ import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
-
 import java.util.ArrayList;
 import java.util.List;
 
 @Entity
 public class Company {
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
-    private String name;
+  private String name;
 
-    @OneToMany(mappedBy = "company")
-    private List<JobApplication> jobs = new ArrayList<>();
+  @OneToMany(mappedBy = "company")
+  private List<JobApplication> jobs = new ArrayList<>();
 
+  public Company() {}
 
-    public Company() {
-    }
+  public Company(String name) {
+    this.name = name;
+  }
 
+  public Long getId() {
+    return id;
+  }
 
-    public Company(String name) {
-        this.name = name;
-    }
+  public String getName() {
+    return name;
+  }
 
+  public void setName(String name) {
+    this.name = name;
+  }
 
-    public Long getId() {
-        return id;
-    }
-
-
-    public String getName() {
-        return name;
-    }
-
-
-    public void setName(String name) {
-        this.name = name;
-    }
-
-
-    public List<JobApplication> getJobs() {
-        return jobs;
-    }
+  public List<JobApplication> getJobs() {
+    return jobs;
+  }
 }

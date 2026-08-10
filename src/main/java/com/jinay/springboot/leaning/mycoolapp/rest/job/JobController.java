@@ -7,6 +7,8 @@ import com.jinay.springboot.leaning.mycoolapp.rest.job.dto.JobResponse;
 import com.jinay.springboot.leaning.mycoolapp.rest.job.dto.JobStatusHistoryResponse;
 import com.jinay.springboot.leaning.mycoolapp.rest.job.dto.UpdateJobStatusRequest;
 import jakarta.validation.Valid;
+import java.net.URI;
+import java.util.List;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,148 +22,72 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
-import java.net.URI;
-import java.util.List;
-
-
 @RestController
 @RequestMapping("/jobs")
 public class JobController {
 
-    private final JobService jobService;
+  private final JobService jobService;
 
+  public JobController(JobService jobService) {
+    this.jobService = jobService;
+  }
 
-    public JobController(
-            JobService jobService
-    ) {
-        this.jobService = jobService;
-    }
+  @GetMapping
+  public JobPageResponse getJobs(
+      @RequestParam(required = false) JobApplication.JobStatus status,
+      @RequestParam(defaultValue = "0") int page,
+      @RequestParam(defaultValue = "5") int size,
+      @RequestParam(defaultValue = "id") String sortBy,
+      @RequestParam(defaultValue = "asc") String direction) {
 
+    return jobService.getJobs(status, page, size, sortBy, direction);
+  }
 
-    @GetMapping
-    public JobPageResponse getJobs(
+  @GetMapping("/{id}")
+  public JobResponse getJob(@PathVariable Long id) {
 
-            @RequestParam(required = false)
-            JobApplication.JobStatus status,
+    return jobService.getJob(id);
+  }
 
-            @RequestParam(defaultValue = "0")
-            int page,
+  @GetMapping("/{id}/history")
+  public List<JobStatusHistoryResponse> getJobHistory(@PathVariable Long id) {
 
-            @RequestParam(defaultValue = "5")
-            int size,
+    return jobService.getJobHistory(id);
+  }
 
-            @RequestParam(defaultValue = "id")
-            String sortBy,
+  @PostMapping
+  public ResponseEntity<JobResponse> createJob(@Valid @RequestBody CreateJobRequest request) {
 
-            @RequestParam(defaultValue = "asc")
-            String direction
+    JobResponse createdJob = jobService.createJob(request);
 
-    ) {
+    URI location =
+        ServletUriComponentsBuilder.fromCurrentRequest()
+            .path("/{id}")
+            .buildAndExpand(createdJob.id())
+            .toUri();
 
-        return jobService.getJobs(
-                status,
-                page,
-                size,
-                sortBy,
-                direction
-        );
-    }
+    return ResponseEntity.created(location).body(createdJob);
+  }
 
+  @PutMapping("/{id}")
+  public JobResponse updateJob(
+      @PathVariable Long id, @Valid @RequestBody CreateJobRequest request) {
 
-    @GetMapping("/{id}")
-    public JobResponse getJob(
-            @PathVariable Long id
-    ) {
+    return jobService.updateJob(id, request);
+  }
 
-        return jobService.getJob(id);
-    }
+  @PatchMapping("/{id}/status")
+  public JobResponse updateJobStatus(
+      @PathVariable Long id, @Valid @RequestBody UpdateJobStatusRequest request) {
 
+    return jobService.updateJobStatus(id, request);
+  }
 
-    @GetMapping("/{id}/history")
-    public List<JobStatusHistoryResponse>
-    getJobHistory(
-            @PathVariable Long id
-    ) {
+  @DeleteMapping("/{id}")
+  public ResponseEntity<Void> deleteJob(@PathVariable Long id) {
 
-        return jobService.getJobHistory(id);
-    }
+    jobService.deleteJob(id);
 
-
-    @PostMapping
-    public ResponseEntity<JobResponse> createJob(
-
-            @Valid
-            @RequestBody
-            CreateJobRequest request
-
-    ) {
-
-        JobResponse createdJob =
-                jobService.createJob(request);
-
-
-        URI location =
-                ServletUriComponentsBuilder
-                        .fromCurrentRequest()
-                        .path("/{id}")
-                        .buildAndExpand(
-                                createdJob.id()
-                        )
-                        .toUri();
-
-
-        return ResponseEntity
-                .created(location)
-                .body(createdJob);
-    }
-
-
-    @PutMapping("/{id}")
-    public JobResponse updateJob(
-
-            @PathVariable Long id,
-
-            @Valid
-            @RequestBody
-            CreateJobRequest request
-
-    ) {
-
-        return jobService.updateJob(
-                id,
-                request
-        );
-    }
-
-
-    @PatchMapping("/{id}/status")
-    public JobResponse updateJobStatus(
-
-            @PathVariable Long id,
-
-            @Valid
-            @RequestBody
-            UpdateJobStatusRequest request
-
-    ) {
-
-        return jobService.updateJobStatus(
-                id,
-                request
-        );
-    }
-
-
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteJob(
-            @PathVariable Long id
-    ) {
-
-        jobService.deleteJob(id);
-
-
-        return ResponseEntity
-                .noContent()
-                .build();
-    }
+    return ResponseEntity.noContent().build();
+  }
 }

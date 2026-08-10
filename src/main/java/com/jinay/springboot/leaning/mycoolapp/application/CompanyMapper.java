@@ -8,23 +8,13 @@ import org.springframework.stereotype.Component;
 @Component
 public class CompanyMapper {
 
-    public Company toEntity(
-            CreateCompanyRequest request
-    ) {
+  public Company toEntity(CreateCompanyRequest request) {
 
-        return new Company(
-                request.name()
-        );
-    }
+    return new Company(request.name());
+  }
 
+  public CompanyResponse toResponse(Company company) {
 
-    public CompanyResponse toResponse(
-            Company company
-    ) {
-
-        return new CompanyResponse(
-                company.getId(),
-                company.getName()
-        );
-    }
+    return new CompanyResponse(company.getId(), company.getName());
+  }
 }

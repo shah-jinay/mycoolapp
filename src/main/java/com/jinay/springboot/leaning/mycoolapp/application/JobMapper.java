@@ -11,42 +11,24 @@ import org.springframework.stereotype.Component;
 @Component
 public class JobMapper {
 
-    public JobApplication toEntity(
-            CreateJobRequest request,
-            Company company
-    ) {
+  public JobApplication toEntity(CreateJobRequest request, Company company) {
 
-        return new JobApplication(
-                company,
-                request.position(),
-                request.status()
-        );
-    }
+    return new JobApplication(company, request.position(), request.status());
+  }
 
+  public JobResponse toResponse(JobApplication job) {
 
-    public JobResponse toResponse(
-            JobApplication job
-    ) {
+    return new JobResponse(
+        job.getId(),
+        job.getCompany().getId(),
+        job.getCompany().getName(),
+        job.getPosition(),
+        job.getStatus());
+  }
 
-        return new JobResponse(
-                job.getId(),
-                job.getCompany().getId(),
-                job.getCompany().getName(),
-                job.getPosition(),
-                job.getStatus()
-        );
-    }
+  public JobStatusHistoryResponse toHistoryResponse(JobStatusHistory history) {
 
-
-    public JobStatusHistoryResponse toHistoryResponse(
-            JobStatusHistory history
-    ) {
-
-        return new JobStatusHistoryResponse(
-                history.getId(),
-                history.getOldStatus(),
-                history.getNewStatus(),
-                history.getChangedAt()
-        );
-    }
+    return new JobStatusHistoryResponse(
+        history.getId(), history.getOldStatus(), history.getNewStatus(), history.getChangedAt());
+  }
 }

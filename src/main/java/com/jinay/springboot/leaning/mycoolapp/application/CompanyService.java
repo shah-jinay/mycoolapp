@@ -5,65 +5,43 @@ import com.jinay.springboot.leaning.mycoolapp.rest.company.Company;
 import com.jinay.springboot.leaning.mycoolapp.rest.company.CompanyNotFoundException;
 import com.jinay.springboot.leaning.mycoolapp.rest.company.dto.CompanyResponse;
 import com.jinay.springboot.leaning.mycoolapp.rest.company.dto.CreateCompanyRequest;
-import org.springframework.stereotype.Service;
-
 import java.util.List;
+import org.springframework.stereotype.Service;
 
 @Service
 public class CompanyService {
 
-    private final CompanyRepository companyRepository;
-    private final CompanyMapper companyMapper;
+  private final CompanyRepository companyRepository;
+  private final CompanyMapper companyMapper;
 
+  public CompanyService(CompanyRepository companyRepository, CompanyMapper companyMapper) {
+    this.companyRepository = companyRepository;
+    this.companyMapper = companyMapper;
+  }
 
-    public CompanyService(
-            CompanyRepository companyRepository,
-            CompanyMapper companyMapper
-    ) {
-        this.companyRepository = companyRepository;
-        this.companyMapper = companyMapper;
-    }
+  public List<CompanyResponse> getCompanies() {
 
+    return companyRepository.findAll().stream().map(companyMapper::toResponse).toList();
+  }
 
-    public List<CompanyResponse> getCompanies() {
+  public CompanyResponse getCompany(Long id) {
 
-        return companyRepository
-                .findAll()
-                .stream()
-                .map(companyMapper::toResponse)
-                .toList();
-    }
+    Company company = findCompany(id);
 
+    return companyMapper.toResponse(company);
+  }
 
-    public CompanyResponse getCompany(Long id) {
+  public CompanyResponse createCompany(CreateCompanyRequest request) {
 
-        Company company =
-                findCompany(id);
+    Company company = companyMapper.toEntity(request);
 
-        return companyMapper.toResponse(company);
-    }
+    Company saved = companyRepository.save(company);
 
+    return companyMapper.toResponse(saved);
+  }
 
-    public CompanyResponse createCompany(
-            CreateCompanyRequest request
-    ) {
+  private Company findCompany(Long id) {
 
-        Company company =
-                companyMapper.toEntity(request);
-
-        Company saved =
-                companyRepository.save(company);
-
-        return companyMapper.toResponse(saved);
-    }
-
-
-    private Company findCompany(Long id) {
-
-        return companyRepository
-                .findById(id)
-                .orElseThrow(() ->
-                        new CompanyNotFoundException(id)
-                );
-    }
+    return companyRepository.findById(id).orElseThrow(() -> new CompanyNotFoundException(id));
+  }
 }

@@ -5,15 +5,6 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 
 public record CreateJobRequest(
-
-        @NotNull(message = "Company id is required")
-        Long companyId,
-
-        @NotBlank(message = "Position is required")
-        String position,
-
-        @NotNull(message = "Status is required")
-        JobStatus status
-
-) {
-}
+    @NotNull(message = "Company id is required") Long companyId,
+    @NotBlank(message = "Position is required") String position,
+    @NotNull(message = "Status is required") JobStatus status) {}

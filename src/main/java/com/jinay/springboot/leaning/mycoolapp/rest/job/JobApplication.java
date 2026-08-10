@@ -14,81 +14,60 @@ import jakarta.persistence.ManyToOne;
 @Entity
 public class JobApplication {
 
-    public enum JobStatus {
-        APPLIED,
-        INTERVIEW,
-        OFFER,
-        REJECTED,
-        WITHDRAWN
-    }
+  public enum JobStatus {
+    APPLIED,
+    INTERVIEW,
+    OFFER,
+    REJECTED,
+    WITHDRAWN
+  }
 
+  @Id
+  @GeneratedValue(strategy = GenerationType.IDENTITY)
+  private Long id;
 
-    @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
-    private Long id;
+  @ManyToOne(fetch = FetchType.LAZY)
+  @JoinColumn(name = "company_id", nullable = false)
+  private Company company;
 
+  private String position;
 
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(
-            name = "company_id",
-            nullable = false
-    )
-    private Company company;
+  @Enumerated(EnumType.STRING)
+  private JobStatus status;
 
+  public JobApplication() {}
 
-    private String position;
+  public JobApplication(Company company, String position, JobStatus status) {
+    this.company = company;
+    this.position = position;
+    this.status = status;
+  }
 
+  public Long getId() {
+    return id;
+  }
 
-    @Enumerated(EnumType.STRING)
-    private JobStatus status;
+  public Company getCompany() {
+    return company;
+  }
 
+  public void setCompany(Company company) {
+    this.company = company;
+  }
 
-    public JobApplication() {
-    }
+  public String getPosition() {
+    return position;
+  }
 
+  public void setPosition(String position) {
+    this.position = position;
+  }
 
-    public JobApplication(
-            Company company,
-            String position,
-            JobStatus status
-    ) {
-        this.company = company;
-        this.position = position;
-        this.status = status;
-    }
+  public JobStatus getStatus() {
+    return status;
+  }
 
-
-    public Long getId() {
-        return id;
-    }
-
-
-    public Company getCompany() {
-        return company;
-    }
-
-
-    public void setCompany(Company company) {
-        this.company = company;
-    }
-
-
-    public String getPosition() {
-        return position;
-    }
-
-
-    public void setPosition(String position) {
-        this.position = position;
-    }
-
-
-    public JobStatus getStatus() {
-        return status;
-    }
-
-
-    public void setStatus(JobStatus status) {
-        this.status = status;
-    }
+  public void setStatus(JobStatus status) {
+    this.status = status;
+  }
 }
